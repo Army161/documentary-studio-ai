@@ -1,0 +1,37 @@
+{
+  "spec_id": "DSAI-NEON-V1",
+  "version": "1.0.0",
+  "build_started_at": "2026-11-30T20:38:58-08:00",
+  "last_updated_at": "2026-11-30T21:08:00-08:00",
+  "repository_path": "/home/antigravity/documentary-studio-ai",
+  "github_url": "https://github.com/Army161/documentary-studio-ai",
+  "completed_phases": [
+    "P00",
+    "P01",
+    "P02",
+    "P03",
+    "P04",
+    "P05"
+  ],
+  "release_gates": {
+    "G01_environment_audit": "PASSED",
+    "G02_app_and_backend_live": "PASSED",
+    "G03_media_rights_library": "PASSED",
+    "G04_real_media_processing": "PASSED",
+    "G05_script_narration_editing": "PASSED",
+    "G06_playable_mp4_export": "PASSED",
+    "G07_provenance_and_qc": "PASSED",
+    "G08_security_and_licenses": "PASSED",
+    "G09_automated_tests": "PASSED",
+    "G10_windows_scripts_prepared": "PASSED_STATIC_BLOCKED_EXEC_ON_LINUX",
+    "G11_independent_review_handoff": "PASSED",
+    "G12_claude_opus_independent_audit": "NOT_STARTED"
+  },
+  "blocked_requirements": [
+    "Windows 11 native .msi/.exe compilation and WebView2 execution (Linux host)",
+    "GPU video encoders NVENC/AMF/QSV (CPU-only host)",
+    "Real-ESRGAN AI super-resolution & Demucs neural separation (CPU-only host, unapproved neural weights)",
+    "Ollama local multi-GB LLM execution (not installed on host)"
+  ],
+  "next_executable_action": "Await independent Claude Opus audit (Gate G12) via HANDOFF/00_START_HERE.md."
+}

@@ -1,0 +1,18 @@
+[package]
+name = "documentary-studio-ai"
+version = "1.0.0"
+description = "Documentary Studio AI — Local-first AI media production workstation"
+authors = ["Documentary Studio AI"]
+edition = "2021"
+
+[lib]
+name = "documentary_studio_ai_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,0 +1,86 @@
+<#
+.SYNOPSIS
+  Documentary Studio AI v1.0.0 — Windows 11 Setup Script.
+  Detects dependencies, creates an isolated Python virtual environment, initializes SQLite WAL migrations,
+  builds the frontend, and validates localhost backend connectivity without altering global PowerShell policies.
+#>
+[CmdletBinding()]
+param(
+  [string]$StorageRoot = (Join-Path $PSScriptRoot "data\storage"),
+  [switch]$SkipFrontendBuild
+)
+
+$ErrorActionPreference = "Stop"
+Write-Host "=== Documentary Studio AI v1.0.0 Setup ===" -ForegroundColor Cyan
+
+function Test-Tool($Name, $Required) {
+  $cmd = Get-Command $Name -ErrorAction SilentlyContinue
+  if ($cmd) {
+    Write-Host "[OK] Found $Name at $($cmd.Source)" -ForegroundColor Green
+    return $true
+  }
+  if ($Required) {
+    Write-Host "[MISSING] Required tool '$Name' not found on PATH." -ForegroundColor Red
+  } else {
+    Write-Host "[OPTIONAL] '$Name' not found on PATH." -ForegroundColor Yellow
+  }
+  return $false
+}
+
+$okPy = Test-Tool "python" $true
+$okNode = Test-Tool "node" $true
+$okNpm = Test-Tool "npm" $true
+$okFfmpeg = Test-Tool "ffmpeg" $true
+$okFfprobe = Test-Tool "ffprobe" $true
+Test-Tool "tesseract" $false | Out-Null
+Test-Tool "rustc" $false | Out-Null
+Test-Tool "ollama" $false | Out-Null
+
+if (-not ($okPy -and $okNode -and $okNpm -and $okFfmpeg -and $okFfprobe)) {
+  Write-Host "Install missing required tools (Python 3.12+, Node 22+, FFmpeg) and re-run setup.ps1." -ForegroundColor Red
+  exit 1
+}
+
+# Create isolated repository virtual environment (does not pollute global Python)
+$venvPath = Join-Path $PSScriptRoot ".venv"
+if (-not (Test-Path $venvPath)) {
+  Write-Host "Creating isolated Python virtual environment at $venvPath..." -ForegroundColor Cyan
+  python -m venv $venvPath
+}
+
+$venvPython = Join-Path $venvPath "Scripts\python.exe"
+$venvPip = Join-Path $venvPath "Scripts\pip.exe"
+$venvAlembic = Join-Path $venvPath "Scripts\alembic.exe"
+
+Write-Host "Installing verified Python backend dependencies..." -ForegroundColor Cyan
+& $venvPip install --upgrade pip
+& $venvPip install -r (Join-Path $PSScriptRoot "backend\requirements.txt")
+
+# Configure local storage directories
+New-Item -ItemType Directory -Force -Path $StorageRoot | Out-Null
+$env:DSAI_STORAGE_ROOT = $StorageRoot
+Write-Host "[OK] Configured storage root: $StorageRoot" -ForegroundColor Green
+
+# Run SQLite WAL Alembic migrations
+Push-Location $PSScriptRoot
+try {
+  & $venvAlembic -c "backend\alembic.ini" upgrade head
+  Write-Host "[OK] Database migrations applied." -ForegroundColor Green
+} finally {
+  Pop-Location
+}
+
+# Build frontend
+if (-not $SkipFrontendBuild) {
+  Push-Location (Join-Path $PSScriptRoot "apps\desktop")
+  try {
+    npm install --no-audit --no-fund
+    npm run build
+    Write-Host "[OK] Desktop/web frontend compiled." -ForegroundColor Green
+  } finally {
+    Pop-Location
+  }
+}
+
+Write-Host ""
+Write-Host "Setup complete! Run .\doctor.ps1 to verify hardware & diagnostics, then .\start.ps1 to launch." -ForegroundColor Green

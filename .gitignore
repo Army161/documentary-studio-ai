@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Node / Frontend
+node_modules/
+apps/desktop/dist/
+apps/desktop/.vite/
+
+# Rust / Tauri
+apps/desktop/src-tauri/target/
+
+# Local runtime data, caches, models, secrets
+data/
+storage/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+*.key
+*.pem
+*.token
+tmp/
+*.log
+
+# Generated synthetic test media fixtures (regenerated automatically by tests/conftest.py)
+tests/fixtures/*.mp4
+tests/fixtures/*.wav
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-11-30T21:04:00-08:00",
+  "policy": "Noncommercial models and weights are strictly excluded from the default commercial documentary production workflow.",
+  "models": [
+    {
+      "model_key": "faster-whisper-tiny.en",
+      "official_source": "https://huggingface.co/Systran/faster-whisper-tiny.en",
+      "version": "tiny.en",
+      "software_license": "MIT",
+      "weights_license": "MIT",
+      "dataset_license": "OpenAI Whisper public web corpus (weights released under MIT)",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": true,
+      "attribution_required": true,
+      "installed_on_audit_host": true
+    },
+    {
+      "model_key": "espeak-ng-local",
+      "official_source": "https://github.com/espeak-ng/espeak-ng",
+      "version": "1.51",
+      "software_license": "GPL-3.0",
+      "weights_license": "GPL-3.0",
+      "dataset_license": "Formant synthesis (no neural voice cloning dataset)",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": false,
+      "redistribution_note": "Invoked as user-installed subprocess; do not bundle inside proprietary closed-source distribution without GPL-3.0 compliance.",
+      "attribution_required": true,
+      "installed_on_audit_host": true
+    },
+    {
+      "model_key": "kokoro-82m-onnx",
+      "official_source": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "version": "v1.0",
+      "software_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "dataset_license": "Public domain and permissive CC datasets per upstream model card",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": true,
+      "attribution_required": true,
+      "installed_on_audit_host": false
+    },
+    {
+      "model_key": "local-tfidf-semantic-v1",
+      "official_source": "builtin://engines/semantic_search/indexer.py",
+      "version": "1.0.0",
+      "software_license": "MIT",
+      "weights_license": "None (deterministic hashed feature projection)",
+      "dataset_license": "None",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": true,
+      "attribution_required": false,
+      "installed_on_audit_host": true
+    },
+    {
+      "model_key": "ollama-qwen2.5-7b",
+      "official_source": "https://ollama.com/library/qwen2.5",
+      "version": "7b-q4_K_M",
+      "software_license": "MIT (Ollama)",
+      "weights_license": "Apache-2.0",
+      "dataset_license": "Upstream Qwen 2.5 pretraining corpus",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": true,
+      "attribution_required": true,
+      "installed_on_audit_host": false
+    },
+    {
+      "model_key": "realesrgan-x4plus",
+      "official_source": "https://github.com/xinntao/Real-ESRGAN",
+      "version": "v0.2.5",
+      "software_license": "BSD-3-Clause",
+      "weights_license": "BSD-3-Clause",
+      "dataset_license": "DIV2K / Flickr2K / OST (verify commercial redistribution clauses if redistributing weights)",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": true,
+      "attribution_required": true,
+      "installed_on_audit_host": false
+    },
+    {
+      "model_key": "demucs-htdemucs",
+      "official_source": "https://github.com/adefossez/demucs",
+      "version": "4.0",
+      "software_license": "MIT",
+      "weights_license": "MIT",
+      "dataset_license": "MUSDB18-HQ + upstream training set",
+      "commercial_use_permitted": true,
+      "modification_permitted": true,
+      "redistribution_permitted": true,
+      "attribution_required": true,
+      "installed_on_audit_host": false
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Documentary Studio AI — System Environment Audit
+
+- **Audit Timestamp**: 2026-11-30T20:28:54-08:00 (verified post-install 2026-11-30)
+- **Host OS**: Ubuntu 24.04.5 LTS (Noble Numbat) `x86_64`, Linux kernel `6.18.65`
+- **Target Release OS**: Windows 11 desktop + local browser preview (cross-platform FastAPI + React/Vite verified live on Linux; Windows-native `.msi`/`.exe` bundling and WebView2 runtime tests explicitly marked `BLOCKED` on this Linux host)
+- **CPU**: Intel(R) Xeon(R) CPU @ 2.30 GHz — 2 logical vCPUs (`x86_64`)
+- **Memory**: 7.8 GiB RAM (~7.3 GiB available), 8.0 GiB swap
+- **GPU / Acceleration**: None detected (no NVIDIA CUDA, no AMD ROCm/AMF, no Intel QSV/DirectML)
+- **Hardware Video Encoders**: None available on this CPU-only VM (verified software `libx264`, `libx265`, `libsvtav1`, `libvpx-vp9`, `aac`, `flac`, `libmp3lame` via FFmpeg 6.1.1)
+- **Storage**: 98 GiB root volume, ~85 GiB free
+- **Core Toolchains Verified**:
+  - Python `3.12.16` (`/opt/pyenv/shims/python3`), `pip 26.3`
+  - Node.js `v22.23.5`, `npm 12.2.2`, `pnpm 12.21.0`, `yarn 1.22.22`
+  - Rust `1.100.0`, Cargo `1.100.0`
+  - Git `2.56.1`
+  - FFmpeg `6.1.1-3ubuntu5` + FFprobe `6.1.1-3ubuntu5`
+  - Tesseract OCR `5.3.4` (`leptonica 1.82.0`)
+  - eSpeak NG `1.51`
+  - Google Chrome (`/usr/bin/google-chrome`) + Playwright `1.65.2`
+- **Not Installed / Blocked on Host**:
+  - Windows 11 OS, Visual Studio Build Tools, Windows WebView2 Runtime
+  - Ollama local LLM server + multi-GB LLM weights
+  - GPU neural weights (Real-ESRGAN, Demucs HTDemucs)
+- **Network Reachability Verified**:
+  - `pypi.org`: HTTP 200
+  - `registry.npmjs.org`: HTTP 200
+  - `archive.org` (Internet Archive API): HTTP 200
+  - `huggingface.co`: HTTP 200
+  - `github.com` (`gh` CLI authenticated as `Army161`): Connected

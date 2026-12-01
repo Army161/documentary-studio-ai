@@ -1,0 +1,13 @@
+# Product Requirements Document (PRD) — Documentary Studio AI v1.0.0
+
+## 1. Product Overview
+Documentary Studio AI is a local-first AI media production workstation built for faceless YouTube creators, documentary producers, educational content creators, archive restoration specialists, and production agencies. It transforms legally sourced archival films, public-domain recordings, government footage, and user-owned media into original long-form educational documentaries (8–180 minutes, 720p–4K).
+
+- **Default Target Audience**: American adults aged 50 and older (editable per project).
+- **Mandatory External Cost**: `$0/month` (local-first; optional cloud AI strictly opt-in).
+
+## 2. Functional Modules (M01–M24)
+- **Ingest & Rights**: M01 Media Discovery (21 official/manual connectors), M02 Download & Media Library (SHA-256, FFprobe, thumbnails, proxies), M03 Rights & Provenance Registry (11 classifications, export enforcement, credits/license/provenance manifests).
+- **Media Processing & Intelligence**: M04 Visual Overlay Intelligence (OpenCV + Tesseract OCR, copyright protection), M05 Video Restoration (8 presets + custom), M06 Resolution Enhancement (720p–4K resumable scaling + Real-ESRGAN adapter), M07 Audio Restoration (`-14 LUFS` configurable studio preset, diagnostics, waveforms), M08 Audio Stem Separation (DSP + Demucs adapter), M09 Transcription (Faster Whisper `tiny.en`, TXT/JSON/SRT/VTT/ASS), M10 Scene & Semantic Intelligence (PySceneDetect + local SQLite vector index).
+- **Editorial Production**: M11 Research & Verification (authoritative source tiering, 5-state claims, prompt-injection defense), M12 Original Script Studio (16 domains, revisions, approval workflow), M13 Local AI Narration (local TTS + imported narration), M14 Intelligent Footage Matching (distinguishing `verified_event` vs `illustrative`), M15 Documentary Timeline Editor (11-track nondestructive NLE with undo/redo), M16 Graphics & Financial Charts (Apache ECharts + Matplotlib/Pillow PNG/MP4 with mandatory provenance), M17 Channel Branding (multi-kit + JSON import/export), M18 Subtitles, Chapters & Publishing Packager.
+- **Automation, Delivery & Operations**: M19 Automation Workflow Builder (25 node types, persistent DAG, review gates), M20 Persistent Processing Scheduler (SQLite WAL, checkpoints, cancellation, recovery), M21 Rendering & Export (FFmpeg + FFprobe validation + full `Documentary_Title/` folder), M22 Automated Quality Control (6 domains), M23 Local AI Model Manager (license registry, compatibility checks, toggles), M24 Production Economics (measured telemetry vs. editable hypothetical assumptions).

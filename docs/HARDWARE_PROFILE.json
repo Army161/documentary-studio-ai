@@ -1,0 +1,30 @@
+{
+  "audit_timestamp": "2026-11-30T20:28:54-08:00",
+  "host_os": "Ubuntu 24.04.5 LTS",
+  "kernel": "Linux 6.18.65 x86_64",
+  "target_platform": "Windows 11",
+  "cpu": {
+    "architecture": "x86_64",
+    "model": "Intel(R) Xeon(R) CPU @ 2.30GHz",
+    "logical_cores": 2
+  },
+  "memory": {
+    "total_gib": 7.8,
+    "available_gib": 7.3,
+    "swap_gib": 8.0
+  },
+  "gpu": {
+    "detected": false,
+    "vendor": null,
+    "model": null,
+    "vram_mb": null,
+    "cuda_available": false,
+    "directml_available": false,
+    "hardware_encoders": []
+  },
+  "storage": {
+    "total_gb": 98,
+    "free_gb": 85
+  },
+  "software_encoders": ["libx264", "libx265", "libsvtav1", "libvpx-vp9", "aac", "flac", "libmp3lame"]
+}
