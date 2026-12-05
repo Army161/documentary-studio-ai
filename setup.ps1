@@ -53,7 +53,6 @@ if (-not (Test-Path $venvPath)) {
 }
 
 $venvPython = Join-Path $venvPath "Scripts\python.exe"
-$venvAlembic = Join-Path $venvPath "Scripts\alembic.exe"
 
 Write-Host "Installing verified Python backend dependencies..." -ForegroundColor Cyan
 & $venvPython -m pip install --upgrade pip
@@ -64,10 +63,10 @@ New-Item -ItemType Directory -Force -Path $StorageRoot | Out-Null
 $env:DSAI_STORAGE_ROOT = $StorageRoot
 Write-Host "[OK] Configured storage root: $StorageRoot" -ForegroundColor Green
 
-# Run SQLite WAL Alembic migrations
+# Run SQLite WAL Alembic migrations (via signed python.exe -m alembic for Windows Smart App Control compatibility)
 Push-Location $ScriptRoot
 try {
-  & $venvAlembic -c "backend\alembic.ini" upgrade head
+  & $venvPython -m alembic -c "backend\alembic.ini" upgrade head
   Write-Host "[OK] Database migrations applied." -ForegroundColor Green
 } finally {
   Pop-Location

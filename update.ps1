@@ -12,7 +12,7 @@ try {
   & (Join-Path $ScriptRoot "backup.ps1")
   Write-Host "Re-applying Python dependencies and Alembic migrations..." -ForegroundColor Cyan
   & (Join-Path $ScriptRoot ".venv\Scripts\python.exe") -m pip install -r "backend\requirements.txt"
-  & (Join-Path $ScriptRoot ".venv\Scripts\alembic.exe") -c "backend\alembic.ini" upgrade head
+  & (Join-Path $ScriptRoot ".venv\Scripts\python.exe") -m alembic -c "backend\alembic.ini" upgrade head
   Write-Host "[OK] Update completed without altering user media." -ForegroundColor Green
 } finally {
   Pop-Location
