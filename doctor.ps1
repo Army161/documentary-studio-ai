@@ -27,9 +27,10 @@ foreach ($tool in @("python", "node", "npm", "rustc", "cargo", "git", "ffmpeg", 
   }
 }
 
-$venvPython = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
+$ScriptRoot = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
+$venvPython = Join-Path $ScriptRoot ".venv\Scripts\python.exe"
 if (Test-Path $venvPython) {
-  Push-Location $PSScriptRoot
+  Push-Location $ScriptRoot
   & $venvPython -c "import json; from backend.core.config import probe_hardware; print(json.dumps(probe_hardware(), indent=2))"
   Pop-Location
 } else {

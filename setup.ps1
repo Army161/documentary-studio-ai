@@ -6,11 +6,15 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$StorageRoot = (Join-Path $PSScriptRoot "data\storage"),
+  [string]$StorageRoot = "",
   [switch]$SkipFrontendBuild
 )
 
 $ErrorActionPreference = "Stop"
+$ScriptRoot = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
+if ([string]::IsNullOrWhiteSpace($StorageRoot)) {
+  $StorageRoot = Join-Path $ScriptRoot "data\storage"
+}
 Write-Host "=== Documentary Studio AI v1.0.0 Setup ===" -ForegroundColor Cyan
 
 function Test-Tool($Name, $Required) {
@@ -42,19 +46,18 @@ if (-not ($okPy -and $okNode -and $okNpm -and $okFfmpeg -and $okFfprobe)) {
 }
 
 # Create isolated repository virtual environment (does not pollute global Python)
-$venvPath = Join-Path $PSScriptRoot ".venv"
+$venvPath = Join-Path $ScriptRoot ".venv"
 if (-not (Test-Path $venvPath)) {
   Write-Host "Creating isolated Python virtual environment at $venvPath..." -ForegroundColor Cyan
   python -m venv $venvPath
 }
 
 $venvPython = Join-Path $venvPath "Scripts\python.exe"
-$venvPip = Join-Path $venvPath "Scripts\pip.exe"
 $venvAlembic = Join-Path $venvPath "Scripts\alembic.exe"
 
 Write-Host "Installing verified Python backend dependencies..." -ForegroundColor Cyan
-& $venvPip install --upgrade pip
-& $venvPip install -r (Join-Path $PSScriptRoot "backend\requirements.txt")
+& $venvPython -m pip install --upgrade pip
+& $venvPython -m pip install -r (Join-Path $ScriptRoot "backend\requirements.txt")
 
 # Configure local storage directories
 New-Item -ItemType Directory -Force -Path $StorageRoot | Out-Null
@@ -62,7 +65,7 @@ $env:DSAI_STORAGE_ROOT = $StorageRoot
 Write-Host "[OK] Configured storage root: $StorageRoot" -ForegroundColor Green
 
 # Run SQLite WAL Alembic migrations
-Push-Location $PSScriptRoot
+Push-Location $ScriptRoot
 try {
   & $venvAlembic -c "backend\alembic.ini" upgrade head
   Write-Host "[OK] Database migrations applied." -ForegroundColor Green
@@ -72,7 +75,7 @@ try {
 
 # Build frontend
 if (-not $SkipFrontendBuild) {
-  Push-Location (Join-Path $PSScriptRoot "apps\desktop")
+  Push-Location (Join-Path $ScriptRoot "apps\desktop")
   try {
     npm install --no-audit --no-fund
     npm run build

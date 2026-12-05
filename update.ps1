@@ -3,15 +3,16 @@
   Documentary Studio AI v1.0.0 — Safe Update Script (preserves all projects, media, and SQLite DB).
 #>
 $ErrorActionPreference = "Stop"
-Push-Location $PSScriptRoot
+$ScriptRoot = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
+Push-Location $ScriptRoot
 try {
   Write-Host "Checking Git repository status..." -ForegroundColor Cyan
   git status -s
   Write-Host "Backing up SQLite database before updating..." -ForegroundColor Cyan
-  & (Join-Path $PSScriptRoot "backup.ps1")
+  & (Join-Path $ScriptRoot "backup.ps1")
   Write-Host "Re-applying Python dependencies and Alembic migrations..." -ForegroundColor Cyan
-  & (Join-Path $PSScriptRoot ".venv\Scripts\pip.exe") install -r "backend\requirements.txt"
-  & (Join-Path $PSScriptRoot ".venv\Scripts\alembic.exe") -c "backend\alembic.ini" upgrade head
+  & (Join-Path $ScriptRoot ".venv\Scripts\python.exe") -m pip install -r "backend\requirements.txt"
+  & (Join-Path $ScriptRoot ".venv\Scripts\alembic.exe") -c "backend\alembic.ini" upgrade head
   Write-Host "[OK] Update completed without altering user media." -ForegroundColor Green
 } finally {
   Pop-Location

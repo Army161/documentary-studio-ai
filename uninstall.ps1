@@ -8,10 +8,11 @@ param(
   [switch]$DeleteUserData
 )
 $ErrorActionPreference = "Stop"
+$ScriptRoot = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
 
-$venvPath = Join-Path $PSScriptRoot ".venv"
-$nodeModules = Join-Path $PSScriptRoot "apps\desktop\node_modules"
-$distDir = Join-Path $PSScriptRoot "apps\desktop\dist"
+$venvPath = Join-Path $ScriptRoot ".venv"
+$nodeModules = Join-Path $ScriptRoot "apps\desktop\node_modules"
+$distDir = Join-Path $ScriptRoot "apps\desktop\dist"
 
 foreach ($p in @($venvPath, $nodeModules, $distDir)) {
   if (Test-Path $p) {
@@ -20,7 +21,7 @@ foreach ($p in @($venvPath, $nodeModules, $distDir)) {
   }
 }
 
-$dataDir = Join-Path $PSScriptRoot "data"
+$dataDir = Join-Path $ScriptRoot "data"
 if ($DeleteUserData) {
   $confirm = Read-Host "WARNING: Type DELETE_ALL_USER_MEDIA to permanently remove $dataDir"
   if ($confirm -eq "DELETE_ALL_USER_MEDIA" -and (Test-Path $dataDir)) {

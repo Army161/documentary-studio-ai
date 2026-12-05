@@ -9,7 +9,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$venvPython = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
+$ScriptRoot = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
+$venvPython = Join-Path $ScriptRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path $venvPython)) {
   Write-Host "Virtual environment not found. Run .\setup.ps1 first." -ForegroundColor Red
   exit 1
@@ -27,7 +28,7 @@ if (-not $NoBrowser) {
   } -ArgumentList $url | Out-Null
 }
 
-Push-Location $PSScriptRoot
+Push-Location $ScriptRoot
 try {
   & $venvPython -m uvicorn backend.main:app --host 127.0.0.1 --port $Port
 } finally {
