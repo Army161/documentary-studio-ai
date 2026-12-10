@@ -86,7 +86,8 @@ Write-Host "[OK] Configured storage root: $StorageRoot" -ForegroundColor Green
 # Run SQLite WAL Alembic migrations (via signed python.exe -m alembic for Windows Smart App Control compatibility)
 Push-Location $ScriptRoot
 try {
-  & $venvPython -c "import sqlite3, pathlib; db=pathlib.Path('data/documentary_studio.db'); conn=sqlite3.connect(db) if db.exists() else None; tables={r[0] for r in conn.execute(\"SELECT name FROM sqlite_master WHERE type='table'\")} if conn else set(); exit(2 if ('projects' in tables and 'alembic_version' not in tables) else 0)"
+  $pyCheck = 'import sqlite3, pathlib, sys; db=pathlib.Path("data/documentary_studio.db"); conn=sqlite3.connect(db) if db.exists() else None; tables={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type=''table''")} if conn else set(); sys.exit(2 if ("projects" in tables and "alembic_version" not in tables) else 0)'
+  & $venvPython -c $pyCheck
   if ($LASTEXITCODE -eq 2) {
     & $venvPython -m alembic -c "backend\alembic.ini" stamp head
   }

@@ -15,6 +15,34 @@ import psutil
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _augment_windows_tool_path() -> None:
+    """On Windows, ensure standard per-user WinGet/Ollama/Tesseract/eSpeak directories are on PATH."""
+    if platform.system() != "Windows":
+        return
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    prog_files = os.environ.get("ProgramFiles", r"C:\Program Files")
+    candidates = [
+        Path(local_app) / "Microsoft" / "WinGet" / "Links" if local_app else None,
+        Path(local_app) / "Programs" / "Ollama" if local_app else None,
+        Path(prog_files) / "Tesseract-OCR",
+        Path(prog_files) / "eSpeak NG",
+    ]
+    current_parts = os.environ.get("PATH", "").split(os.pathsep)
+    existing_lower = {p.lower() for p in current_parts if p}
+    added = False
+    for cand in candidates:
+        if cand and cand.is_dir() and str(cand).lower() not in existing_lower:
+            current_parts.append(str(cand))
+            existing_lower.add(str(cand).lower())
+            added = True
+    if added:
+        os.environ["PATH"] = os.pathsep.join(current_parts)
+
+
+_augment_windows_tool_path()
+
 DEFAULT_STORAGE_ROOT = Path(
     os.environ.get("DSAI_STORAGE_ROOT", str(REPO_ROOT / "data" / "storage"))
 ).resolve()
