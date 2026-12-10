@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   CheckCircle2,
+  Copy,
   Cpu,
   Download,
   Palette,
@@ -11,6 +12,8 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  Sparkles,
+  Terminal,
   Workflow,
   XCircle,
 } from 'lucide-react';
@@ -287,10 +290,165 @@ export const RenderQueuePage: React.FC = () => {
 };
 
 /* =========================================================================
-   18 EXPORT CENTER (M21 + M22)
+   18 EXPORT CENTER & YOUTUBE PACKAGE STUDIO (M21 + M22)
    ========================================================================= */
+const copyTextSafe = async (text: string, label: string, pushToast: (t: 'success' | 'error' | 'info' | 'warning', m: string) => void) => {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    pushToast('success', `${label} copied to clipboard.`);
+  } catch {
+    pushToast('warning', `Unable to access clipboard automatically for ${label}.`);
+  }
+};
+
+const ExportYoutubeKitPanel: React.FC<{ exportId: string }> = ({ exportId }) => {
+  const { pushToast } = useAppStore();
+  const [open, setOpen] = useState(true);
+  const { data: kit, isLoading } = useQuery({
+    queryKey: ['export-youtube-kit', exportId],
+    queryFn: () => apiRequest(`/api/v1/exports/${exportId}/youtube-kit`),
+    enabled: open,
+  });
+
+  const thumbUrl = buildAuthorizedFileUrl(kit?.thumbnail_path);
+
+  return (
+    <div className="mt-4 rounded-lg border border-[#263244] bg-[#0B1018] p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold text-[#38BDF8]">YouTube Publishing Package Studio</div>
+          <div className="text-[11px] text-[#94A3B8]">
+            Generated directly from verified export artifacts (Thumbnail, Description, Chapters, Keywords, Credits). Auto-upload disabled by default.
+          </div>
+        </div>
+        <Button size="sm" variant="secondary" onClick={() => setOpen((v) => !v)}>
+          {open ? 'Hide Kit' : 'Show YouTube Kit'}
+        </Button>
+      </div>
+
+      {open && isLoading && <div className="text-xs text-[#94A3B8]">Loading verified YouTube package artifacts...</div>}
+
+      {open && kit && (
+        <div className="space-y-3 text-xs">
+          <div className="rounded border border-[#FBBF24]/30 bg-[#FBBF24]/5 px-3 py-2 text-[11px] text-[#FBBF24]">
+            {kit.editorial_disclaimer}
+          </div>
+
+          <div className="grid lg:grid-cols-3 gap-3">
+            <div className="space-y-2">
+              <div className="font-semibold text-[#E5E7EB]">Generated Thumbnail Preview</div>
+              {thumbUrl ? (
+                <a href={thumbUrl} target="_blank" rel="noreferrer" className="block">
+                  <img
+                    src={thumbUrl}
+                    alt={`${kit.title} YouTube thumbnail`}
+                    className="w-full rounded-lg border border-[#263244] object-cover aspect-video bg-black"
+                  />
+                </a>
+              ) : (
+                <div className="rounded-lg border border-[#263244] p-4 text-[11px] text-[#94A3B8]">
+                  No Thumbnail.png generated for this export preset.
+                </div>
+              )}
+
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-[#E5E7EB]">Keyword Suggestions</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => copyTextSafe((kit.keyword_suggestions || []).join(', '), 'Keywords', pushToast)}
+                  >
+                    <Copy className="h-3 w-3" /> Copy Tags
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(kit.keyword_suggestions || []).map((kw: string) => (
+                    <Badge key={kw} tone="accent">{kw}</Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-2 space-y-3">
+              <div>
+                <div className="font-semibold text-[#E5E7EB] mb-1.5">Editorial Title Suggestions</div>
+                <div className="space-y-1.5">
+                  {(kit.title_suggestions || []).map((t: string, idx: number) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 rounded border border-[#263244] bg-[#111827] px-2.5 py-1.5">
+                      <span className="text-[#E5E7EB] truncate">{t}</span>
+                      <Button size="sm" variant="ghost" onClick={() => copyTextSafe(t, `Title #${idx + 1}`, pushToast)}>
+                        <Copy className="h-3 w-3" /> Copy
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#E5E7EB]">YouTube Description</span>
+                    <Button size="sm" variant="ghost" onClick={() => copyTextSafe(kit.description || '', 'Description', pushToast)}>
+                      <Copy className="h-3 w-3" /> Copy
+                    </Button>
+                  </div>
+                  <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded border border-[#263244] bg-[#111827] p-2 font-mono text-[11px] text-[#94A3B8]">
+                    {kit.description || '(No Description.txt artifact generated)'}
+                  </pre>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#E5E7EB]">YouTube Chapters</span>
+                    <Button size="sm" variant="ghost" onClick={() => copyTextSafe(kit.chapters || '', 'Chapters', pushToast)}>
+                      <Copy className="h-3 w-3" /> Copy
+                    </Button>
+                  </div>
+                  <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded border border-[#263244] bg-[#111827] p-2 font-mono text-[11px] text-[#94A3B8]">
+                    {kit.chapters || '(No Chapters.txt artifact generated)'}
+                  </pre>
+                </div>
+              </div>
+
+              {kit.source_credits && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[#E5E7EB]">Verified Source Credits & Attribution</span>
+                    <Button size="sm" variant="ghost" onClick={() => copyTextSafe(kit.source_credits, 'Source Credits', pushToast)}>
+                      <Copy className="h-3 w-3" /> Copy Credits
+                    </Button>
+                  </div>
+                  <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded border border-[#263244] bg-[#111827] p-2 font-mono text-[11px] text-[#94A3B8]">
+                    {kit.source_credits}
+                  </pre>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const ExportCenterPage: React.FC = () => {
-  const { activeProjectId } = useAppStore();
+  const qc = useQueryClient();
+  const { activeProjectId, pushToast } = useAppStore();
+  const [selectedTimelineId, setSelectedTimelineId] = useState<string>('');
+  const [presetKey, setPresetKey] = useState<string>('youtube_1080p');
+  const [renderTitle, setRenderTitle] = useState<string>('');
+  const [burnSubtitles, setBurnSubtitles] = useState<boolean>(false);
+
   const { data: exports = [] } = useQuery({
     queryKey: ['exports', activeProjectId],
     queryFn: () => apiRequest(`/api/v1/exports${activeProjectId ? `?project_id=${activeProjectId}` : ''}`),
@@ -299,16 +457,120 @@ export const ExportCenterPage: React.FC = () => {
     queryKey: ['qc', activeProjectId],
     queryFn: () => apiRequest(`/api/v1/qc${activeProjectId ? `?project_id=${activeProjectId}` : ''}`),
   });
+  const { data: timelines = [] } = useQuery({
+    queryKey: ['timelines', activeProjectId],
+    queryFn: () => apiRequest(`/api/v1/timelines${activeProjectId ? `?project_id=${activeProjectId}` : ''}`),
+  });
+  const { data: presets = [] } = useQuery({
+    queryKey: ['export-presets'],
+    queryFn: () => apiRequest('/api/v1/exports/presets'),
+  });
+
+  const activeTimeline = timelines.find((t: any) => t.id === selectedTimelineId) || timelines[0];
+
+  const renderMut = useMutation({
+    mutationFn: () => {
+      if (!activeTimeline) {
+        throw new Error('Create or auto-assemble a timeline first in Timeline Editor (13) or Overview (01).');
+      }
+      return apiRequest('/api/v1/exports/render', {
+        method: 'POST',
+        body: {
+          project_id: activeTimeline.project_id,
+          timeline_id: activeTimeline.id,
+          preset_key: presetKey,
+          title: renderTitle.trim() || null,
+          burn_subtitles: burnSubtitles,
+          commercial_export: true,
+        },
+      });
+    },
+    onSuccess: (exp) => {
+      qc.invalidateQueries({ queryKey: ['exports'] });
+      qc.invalidateQueries({ queryKey: ['qc'] });
+      qc.invalidateQueries({ queryKey: ['overview'] });
+      setRenderTitle('');
+      pushToast('success', `YouTube package rendered (${exp.preset_key}, ${exp.encoder_used}, ${exp.duration_seconds}s).`);
+    },
+    onError: (e: any) => pushToast('error', e.message),
+  });
 
   return (
     <div className="space-y-5">
       <SectionHeader
         number="18"
-        title="Export Center & Quality Control"
-        description="Play FFprobe-validated documentary exports and inspect generated provenance manifests, source credits, subtitles, chapters, and 6-domain QC reports."
+        title="Export Center & YouTube Package Studio"
+        description="Render FFprobe-validated YouTube documentaries (1080p, 4K, 720p, Shorts 9:16, Archival Master) and copy verified thumbnails, descriptions, chapters, credits, and 6-domain QC reports."
       />
+
+      <Panel
+        title="Render New YouTube Documentary Package"
+        subtitle="Real FFmpeg/NVENC render strictly gated by M03 Rights Clearance — generates MP4, Thumbnail.png, Subtitles.srt/vtt, Chapters.txt, Description.txt, Source_Credits.txt, Provenance JSON, and QC report."
+      >
+        <div className="grid md:grid-cols-4 gap-3 items-end">
+          <div>
+            <label className={labelClass}>Source Timeline</label>
+            <select
+              className={inputClass}
+              value={activeTimeline?.id || ''}
+              onChange={(e) => setSelectedTimelineId(e.target.value)}
+            >
+              {timelines.length === 0 ? (
+                <option value="">No timelines yet</option>
+              ) : (
+                timelines.map((tl: any) => (
+                  <option key={tl.id} value={tl.id}>
+                    {tl.name} ({tl.duration_seconds}s)
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>Export Preset</label>
+            <select className={inputClass} value={presetKey} onChange={(e) => setPresetKey(e.target.value)}>
+              {(presets.length > 0
+                ? presets
+                : [
+                    { preset_key: 'youtube_1080p', name: 'YouTube 1080p (H.264 / AAC)' },
+                    { preset_key: 'youtube_4k', name: 'YouTube 4K UHD (2160p)' },
+                    { preset_key: 'youtube_720p_fast', name: 'YouTube 720p Fast Preview' },
+                    { preset_key: 'vertical_social_9x16', name: 'Vertical Social (1080x1920 9:16)' },
+                    { preset_key: 'archival_master', name: 'Archival Master (MKV / FLAC)' },
+                  ]
+              ).map((p: any) => (
+                <option key={p.preset_key} value={p.preset_key}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass}>Export Title (Optional)</label>
+            <input
+              className={inputClass}
+              placeholder="Defaults to project name"
+              value={renderTitle}
+              onChange={(e) => setRenderTitle(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <label className="flex items-center gap-1.5 text-xs text-[#94A3B8] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={burnSubtitles}
+                onChange={(e) => setBurnSubtitles(e.target.checked)}
+                className="rounded border-[#263244] bg-[#0B1018]"
+              />
+              Burn Captions
+            </label>
+            <Button disabled={!activeTimeline || renderMut.isPending} onClick={() => renderMut.mutate()}>
+              <Sparkles className="h-3.5 w-3.5" /> {renderMut.isPending ? 'Rendering...' : 'Render YouTube Package'}
+            </Button>
+          </div>
+        </div>
+      </Panel>
+
       {exports.length === 0 ? (
-        <EmptyState title="No Documentary Exports Yet" description="Assemble a timeline in Timeline Editor (13) and render an MP4 documentary to inspect playback and QC results here." />
+        <EmptyState title="No Documentary Exports Yet" description="Use the Guided YouTube Documentary Generator in Overview (01) or render a timeline above to inspect playback, thumbnails, copy-ready metadata, and QC results here." />
       ) : (
         <div className="space-y-4">
           {exports.map((e: any) => {
@@ -347,7 +609,7 @@ export const ExportCenterPage: React.FC = () => {
                           <div key={k} className="flex items-center justify-between gap-2">
                             <span className="text-[#38BDF8]">{k}</span>
                             <a href={buildAuthorizedFileUrl(p) || '#'} target="_blank" rel="noreferrer" className="hover:underline truncate max-w-xs">
-                              <Download className="inline h-3 w-3 mr-1" />{String(p).split('/').pop()}
+                              <Download className="inline h-3 w-3 mr-1" />{String(p).split(/[\\/]/).pop()}
                             </a>
                           </div>
                         ))}
@@ -355,6 +617,7 @@ export const ExportCenterPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+                {e.status === 'COMPLETED' && <ExportYoutubeKitPanel exportId={e.id} />}
               </Panel>
             );
           })}
@@ -434,8 +697,24 @@ export const ModelManagerPage: React.FC = () => {
    20 SYSTEM HEALTH & PRODUCTION ECONOMICS (M24)
    ========================================================================= */
 export const SystemHealthPage: React.FC = () => {
+  const { pushToast } = useAppStore();
+  const [probeResult, setProbeResult] = useState<{ tool_id: string; status: string; output: string } | null>(null);
+
   const { data: health } = useQuery({ queryKey: ['system-health'], queryFn: () => apiRequest('/api/v1/system/health') });
   const { data: econ } = useQuery({ queryKey: ['economics'], queryFn: () => apiRequest('/api/v1/economics') });
+  const { data: bridge, refetch: refetchBridge } = useQuery({
+    queryKey: ['cli-bridge'],
+    queryFn: () => apiRequest('/api/v1/integrations/cli-bridge'),
+  });
+
+  const probeMut = useMutation({
+    mutationFn: (toolId: string) => apiRequest(`/api/v1/integrations/cli-bridge/${toolId}/probe`, { method: 'POST' }),
+    onSuccess: (res) => {
+      setProbeResult(res);
+      pushToast(res.status === 'OK' ? 'success' : 'warning', `Bridge probe ${res.tool_id}: ${res.status}`);
+    },
+    onError: (e: any) => pushToast('error', e.message),
+  });
 
   if (!health || !econ) return <div className="text-xs text-[#94A3B8]">Probing host hardware & production telemetry...</div>;
   const hw = health.hardware;
@@ -447,12 +726,12 @@ export const SystemHealthPage: React.FC = () => {
       <SectionHeader
         number="20"
         title="System Health & Production Economics"
-        description="Live host diagnostics, AI provider execution indicators (local vs. cloud), and measured throughput metrics separated from editable hypothetical calculators."
+        description="Live host diagnostics, AI provider execution indicators (local vs. cloud), zero-API-key CLI-Anything/Craft-Anything bridges, and measured throughput metrics separated from editable hypothetical calculators."
       />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="OS / Arch" value={`${hw.os} ${hw.architecture}`} hint={hw.os_release} />
         <StatCard label="CPU / RAM" value={`${hw.cpu_count_logical} cores / ${hw.ram_total_gb} GB`} hint={`${hw.ram_available_gb} GB free`} />
-        <StatCard label="FFmpeg / Tesseract" value={hw.ffmpeg_available && hw.tesseract_available ? 'READY' : 'MISSING'} tone={hw.ffmpeg_available ? 'success' : 'danger'} />
+        <StatCard label="FFmpeg / Tesseract" value={hw.ffmpeg_available && hw.tesseract_available ? 'READY' : hw.ffmpeg_available ? 'FFMPEG OK' : 'MISSING'} tone={hw.ffmpeg_available ? 'success' : 'danger'} />
         <StatCard label="Storage Used / Cache" value={`${obs.storage_used_mb} MB`} hint={`Cache: ${obs.cache_used_mb} MB`} />
       </div>
 
@@ -503,6 +782,139 @@ export const SystemHealthPage: React.FC = () => {
           </div>
         </Panel>
       </div>
+
+      {bridge && (
+        <Panel
+          title="Zero-API-Key External Tool Bridge (CLI-Anything + Craft-Anything Clean-Room)"
+          subtitle="Connects local creative software via PEP 420 CLI-Anything harnesses and optional read-only Craft-Anything Clean-Room inspection without cloud API keys or MCP servers."
+          right={
+            <div className="flex items-center gap-2">
+              <Badge tone="accent">{bridge.installed_count} / {(bridge.cli_anything_harnesses || []).length} Harnesses Connected</Badge>
+              <Button size="sm" variant="secondary" onClick={() => refetchBridge()}>
+                <RefreshCw className="h-3 w-3" /> Re-Scan
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4 text-xs">
+            <div className="rounded-lg border border-[#263244] bg-[#0B1018] p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-semibold text-[#E5E7EB] flex items-center gap-2">
+                  <Terminal className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  CLI-Anything Hub (`Army161/CLI-Anything`)
+                  <Badge tone={bridge.cli_anything_hub?.installed ? 'success' : 'warning'}>
+                    {bridge.cli_anything_hub?.status}
+                  </Badge>
+                </div>
+                <div className="text-[11px] text-[#94A3B8] mt-0.5">
+                  One-command installer for local creative tool CLI harnesses (Ollama, Shotcut, Kdenlive, Audacity, GIMP, Inkscape, Blender, OBS, VideoCaptioner).
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <code className="rounded bg-[#111827] border border-[#263244] px-2 py-1 font-mono text-[11px] text-[#38BDF8]">
+                  {bridge.cli_anything_hub?.install_cmd}
+                </code>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => copyTextSafe(bridge.cli_anything_hub?.install_cmd || '', 'CLI-Anything Hub install command', pushToast)}
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-2.5">
+              {(bridge.cli_anything_harnesses || []).map((h: any) => (
+                <div key={h.id} className="rounded-lg border border-[#263244] bg-[#0B1018] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-[#E5E7EB]">{h.software}</span>
+                      <span className="ml-1.5 font-mono text-[10px] text-[#94A3B8]">{h.id}</span>
+                    </div>
+                    <Badge tone={h.installed ? 'success' : 'default'}>{h.status}</Badge>
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8]">{h.role}</div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <code className="truncate rounded bg-[#111827] border border-[#263244] px-2 py-0.5 font-mono text-[10px] text-[#94A3B8]">
+                      {h.installed ? h.path : h.install_cmd}
+                    </code>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => copyTextSafe(h.install_cmd, `${h.software} install command`, pushToast)}
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={probeMut.isPending}
+                        onClick={() => probeMut.mutate(h.id)}
+                      >
+                        Probe
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {bridge.craft_anything && (
+              <div className="rounded-lg border border-[#6366F1]/40 bg-[#0B1018] p-3.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-[#818CF8]" />
+                    <span className="font-semibold text-[#E5E7EB]">
+                      Craft-Anything Clean-Room Bridge (`{bridge.craft_anything.binary}`)
+                    </span>
+                    <Badge tone="indigo">{bridge.craft_anything.license}</Badge>
+                    <Badge tone={bridge.craft_anything.installed ? 'success' : 'warning'}>
+                      {bridge.craft_anything.status}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => copyTextSafe(bridge.craft_anything.install_cmd, 'Craft-Anything install command', pushToast)}
+                    >
+                      <Copy className="h-3 w-3" /> Copy Install
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={probeMut.isPending}
+                      onClick={() => probeMut.mutate('craft-anything-cli')}
+                    >
+                      Probe Clean-Room
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#94A3B8]">{bridge.craft_anything.security_policy}</p>
+                <code className="block overflow-x-auto rounded bg-[#111827] border border-[#263244] px-2.5 py-1.5 font-mono text-[10px] text-[#818CF8]">
+                  {bridge.craft_anything.install_cmd}
+                </code>
+              </div>
+            )}
+
+            {probeResult && (
+              <div className="rounded-lg border border-[#263244] bg-[#06090F] p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] text-[#38BDF8]">
+                    Live Bridge Probe Output — {probeResult.tool_id} ({probeResult.status})
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => setProbeResult(null)}>Dismiss</Button>
+                </div>
+                <pre className="max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-[#94A3B8]">
+                  {probeResult.output}
+                </pre>
+              </div>
+            )}
+          </div>
+        </Panel>
+      )}
     </div>
   );
 };

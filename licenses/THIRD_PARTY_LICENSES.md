@@ -30,6 +30,7 @@ All dependencies are audited separately for **(A) internal commercial documentar
 | FFmpeg / FFprobe 6.1.1 (Ubuntu build w/ `--enable-gpl` & `libx264`) | GPL-2.0+ (LGPL-2.1+ without GPL codecs) | Permitted for internal commercial video production | **IMPORTANT**: Shipping a GPL-enabled FFmpeg binary inside a proprietary installer triggers GPL compliance; for proprietary redistribution, either let the user install FFmpeg separately via `setup.ps1` OR ship an LGPL build using `libopenh264`/`libvpx-vp9`. H.264/HEVC patent licensing obligations depend on distribution volume. |
 | Tesseract OCR 5.3.4 | Apache-2.0 | Permitted | Permitted with Apache-2.0 NOTICE |
 | eSpeak NG 1.51 | GPL-3.0 | Permitted for internal commercial voiceover generation | **IMPORTANT**: Invoked as a separate user-installed subprocess; do NOT statically link or bundle inside a closed-source installer without GPL-3.0 compliance. Prefer Apache-2.0 Kokoro ONNX for commercial redistribution. |
+| Craft-Anything CLI (`Army161/craft-anything`, optional) | Apache-2.0 | Permitted | Optional external subprocess restricted strictly to read-only `--clean-room` mode; never bundled or enabled with `--deep`, Frida, or ADB. |
 
 ## Frontend Desktop/Web Dependencies
 | Package | License | Internal Commercial Use | Product Redistribution Notes |

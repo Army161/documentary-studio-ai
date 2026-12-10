@@ -32,10 +32,68 @@ import {
    01 OVERVIEW
    ========================================================================= */
 export const OverviewPage: React.FC = () => {
-  const { setActiveNav, setActiveProjectId } = useAppStore();
+  const qc = useQueryClient();
+  const { activeProjectId, setActiveNav, setActiveProjectId, pushToast } = useAppStore();
+  const [ytProjectId, setYtProjectId] = useState<string>('');
+  const [ytDomain, setYtDomain] = useState<string>('personal_finance');
+  const [ytDuration, setYtDuration] = useState<number>(15);
+  const [ytPreset, setYtPreset] = useState<string>('youtube_1080p');
+  const [ytBurnCaptions, setYtBurnCaptions] = useState<boolean>(false);
+  const [ytCustomAngle, setYtCustomAngle] = useState<string>('');
+  const [ytTitle, setYtTitle] = useState<string>('');
+  const [ytError, setYtError] = useState<string | null>(null);
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['overview'],
     queryFn: () => apiRequest('/api/v1/overview'),
+  });
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => apiRequest('/api/v1/projects'),
+  });
+  const { data: domainsData } = useQuery({
+    queryKey: ['script-domains'],
+    queryFn: () => apiRequest('/api/v1/scripts/domains'),
+  });
+
+  const selectedProjectId = ytProjectId || activeProjectId || projects[0]?.id || '';
+
+  const ytGenMut = useMutation({
+    mutationFn: () => {
+      if (!selectedProjectId) {
+        throw new Error('Create or select a project first before running the YouTube Documentary Generator.');
+      }
+      return apiRequest(`/api/v1/projects/${selectedProjectId}/generate-youtube-documentary`, {
+        method: 'POST',
+        body: {
+          domain: ytDomain,
+          target_duration_minutes: ytDuration,
+          preset_key: ytPreset,
+          burn_subtitles: ytBurnCaptions,
+          custom_angle: ytCustomAngle.trim(),
+          title: ytTitle.trim() || null,
+        },
+      });
+    },
+    onMutate: () => setYtError(null),
+    onSuccess: (res) => {
+      setActiveProjectId(res.project_id);
+      qc.invalidateQueries({ queryKey: ['overview'] });
+      qc.invalidateQueries({ queryKey: ['exports'] });
+      qc.invalidateQueries({ queryKey: ['qc'] });
+      qc.invalidateQueries({ queryKey: ['scripts'] });
+      qc.invalidateQueries({ queryKey: ['timelines'] });
+      pushToast(
+        'success',
+        `YouTube Documentary rendered (${res.export?.encoder_used || 'FFmpeg'}, ${res.export?.duration_seconds || 0}s). Opening Export Center...`
+      );
+      setActiveNav('exports');
+    },
+    onError: (e: any) => {
+      const msg = e?.message || 'Unable to generate YouTube documentary.';
+      setYtError(msg);
+      pushToast('error', msg);
+    },
   });
 
   if (isLoading) return <div className="text-xs text-[#94A3B8]">Loading live workstation telemetry...</div>;
@@ -56,8 +114,8 @@ export const OverviewPage: React.FC = () => {
             <Button onClick={() => setActiveNav('projects')}>
               <FolderPlus className="h-3.5 w-3.5" /> New Documentary Project
             </Button>
-            <Button variant="secondary" onClick={() => setActiveNav('timeline')}>
-              <Film className="h-3.5 w-3.5" /> Open Timeline Editor
+            <Button variant="secondary" onClick={() => setActiveNav('exports')}>
+              <Film className="h-3.5 w-3.5" /> YouTube Export Center
             </Button>
           </div>
         }
@@ -81,6 +139,118 @@ export const OverviewPage: React.FC = () => {
           </div>
         </Panel>
       )}
+
+      <Panel
+        title="Guided YouTube Documentary Generator"
+        subtitle="Chains M03 Rights Check -> Scene Indexing -> Original Script -> Local TTS Narration -> 11-Track Timeline -> FFmpeg/NVENC YouTube MP4 + Full Publishing Package. Auto-publish disabled by default."
+        right={<Badge tone={hw.gpu.detected ? 'success' : 'accent'}>{hw.gpu.detected ? `GPU Ready (${hw.hardware_encoders?.[0] || 'NVENC'})` : 'CPU libx264 Ready'}</Badge>}
+      >
+        <div className="space-y-3">
+          {ytError && (
+            <div className="space-y-2">
+              <BlockedBanner title="YouTube Generator Requirement Not Met" reason={ytError} />
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={() => setActiveNav('library')}>
+                  <Upload className="h-3.5 w-3.5" /> Open Media Library (04)
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setActiveNav('rights')}>
+                  <ShieldCheck className="h-3.5 w-3.5" /> Open Rights Registry (05)
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid md:grid-cols-4 gap-3">
+            <div>
+              <label className={labelClass}>Target Project</label>
+              <select
+                className={inputClass}
+                value={selectedProjectId}
+                onChange={(e) => {
+                  setYtProjectId(e.target.value);
+                  if (e.target.value) setActiveProjectId(e.target.value);
+                }}
+              >
+                {projects.length === 0 ? (
+                  <option value="">No projects yet — create one in Projects (02)</option>
+                ) : (
+                  projects.map((p: any) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass}>Editorial Niche (16 Domains)</label>
+              <select className={inputClass} value={ytDomain} onChange={(e) => setYtDomain(e.target.value)}>
+                {(domainsData?.domains || ['personal_finance']).map((d: string) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass}>Target Duration</label>
+              <select className={inputClass} value={ytDuration} onChange={(e) => setYtDuration(Number(e.target.value))}>
+                {[8, 12, 15, 20, 30, 45, 60, 90, 120, 180].map((m) => (
+                  <option key={m} value={m}>{m} minutes</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelClass}>YouTube Format Preset</label>
+              <select className={inputClass} value={ytPreset} onChange={(e) => setYtPreset(e.target.value)}>
+                <option value="youtube_1080p">YouTube 1080p (16:9 H.264/AAC)</option>
+                <option value="youtube_4k">YouTube 4K UHD (2160p)</option>
+                <option value="youtube_720p_fast">YouTube 720p Fast Preview</option>
+                <option value="vertical_social_9x16">YouTube Shorts / Vertical (9:16)</option>
+                <option value="archival_master">Archival Master (MKV/FLAC)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-3 items-end">
+            <div>
+              <label className={labelClass}>Documentary Title Override (Optional)</label>
+              <input
+                className={inputClass}
+                placeholder="Defaults to active project name"
+                value={ytTitle}
+                onChange={(e) => setYtTitle(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Custom Editorial Angle (Optional)</label>
+              <input
+                className={inputClass}
+                placeholder="e.g., Focus on practical steps for adults 50+"
+                value={ytCustomAngle}
+                onChange={(e) => setYtCustomAngle(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label className="flex items-center gap-2 text-xs text-[#94A3B8] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={ytBurnCaptions}
+                  onChange={(e) => setYtBurnCaptions(e.target.checked)}
+                  className="rounded border-[#263244] bg-[#0B1018]"
+                />
+                Burn-in Captions
+              </label>
+              <Button
+                disabled={!selectedProjectId || ytGenMut.isPending}
+                onClick={() => ytGenMut.mutate()}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {ytGenMut.isPending ? 'Generating YouTube Package...' : 'Generate YouTube Documentary'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Panel>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Active Projects" value={c.active_projects} tone="accent" />

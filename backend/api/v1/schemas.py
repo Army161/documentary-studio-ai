@@ -280,6 +280,18 @@ class RenderExportRequest(BaseModel):
     async_job: bool = False
 
 
+class GuidedYoutubeDocumentaryRequest(BaseModel):
+    domain: str = "personal_finance"
+    target_duration_minutes: int = Field(default=15, ge=1, le=180)
+    preset_key: str = "youtube_1080p"
+    voice_id: str = "en-us"
+    speed: float = 1.05
+    burn_subtitles: bool = False
+    include_cta: bool = False
+    custom_angle: str = ""
+    title: str | None = None
+
+
 class JobEnqueueRequest(BaseModel):
     job_type: str
     project_id: str | None = None

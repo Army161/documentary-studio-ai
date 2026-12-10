@@ -1235,3 +1235,168 @@ def list_audit_events(project_id: str | None = None, limit: int = 50, db: Sessio
     if project_id:
         q = q.filter(AuditEvent.project_id == project_id)
     return [_model_dict(e) for e in q.order_by(AuditEvent.created_at.desc()).limit(min(limit, 200)).all()]
+
+
+# ---------------------------------------------------------------------------
+# Guided YouTube Documentary Generator & Inline Publishing Kit
+# ---------------------------------------------------------------------------
+@router.post("/projects/{project_id}/generate-youtube-documentary", dependencies=[Depends(require_session_auth)], status_code=201)
+def generate_youtube_documentary_pipeline(
+    project_id: str,
+    payload: schemas.GuidedYoutubeDocumentaryRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """
+    End-to-end guided YouTube documentary generator:
+    1. Enforces M03 commercial rights clearance on project video assets (refuses if none cleared).
+    2. Indexes scenes if not yet indexed.
+    3. Generates & approves an evidence-grounded original script.
+    4. Synthesizes local TTS narration (if local TTS available; skips gracefully if user imported narration exists).
+    5. Auto-assembles an editable 11-track timeline.
+    6. Renders real FFprobe-validated MP4 + full YouTube Publishing Package (Thumbnail, SRT, VTT, Chapters, Description, Credits, QC).
+    """
+    proj = db.get(Project, project_id)
+    if not proj:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Project not found."})
+
+    video_assets = (
+        db.query(MediaAsset)
+        .filter(MediaAsset.project_id == proj.id, MediaAsset.media_type == "video")
+        .all()
+    )
+    if not video_assets:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "NO_VIDEO_ASSETS",
+                "message": "Import at least one video asset into Media Library (04) and clear its rights in Rights Registry (05) before generating a YouTube documentary.",
+            },
+        )
+
+    elig = evaluate_commercial_eligibility(db, [a.id for a in video_assets])
+    cleared_ids = {c["asset_id"] for c in elig["cleared_assets"]}
+    if not cleared_ids:
+        reasons = "; ".join(v["reason"] for v in elig["violations"][:3])
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "RIGHTS_EXPORT_BLOCKED",
+                "message": f"No commercially cleared video assets found for this project: {reasons}",
+            },
+        )
+
+    # Index scenes for any cleared video assets missing scenes
+    scenes_indexed = 0
+    for asset in video_assets:
+        if asset.id in cleared_ids:
+            existing = db.query(Scene).filter(Scene.asset_id == asset.id).count()
+            if existing == 0:
+                scenes_indexed += len(detect_and_index_scenes(db, asset))
+
+    # Generate & approve original script
+    sc = generate_original_script(
+        db,
+        project=proj,
+        domain=payload.domain,
+        target_duration_minutes=payload.target_duration_minutes,
+        custom_angle=payload.custom_angle,
+        include_cta=payload.include_cta,
+    )
+    sc = update_script_content(db, sc, approval_status="approved", change_summary="Approved via Guided YouTube Documentary Generator")
+
+    # Synthesize local narration if available, else reuse existing imported narration
+    narration_note = "synthesized_local_tts"
+    try:
+        segs = synthesize_script_narration(db, sc, voice_id=payload.voice_id, speed=payload.speed)
+    except RuntimeError as exc:
+        existing_narr = db.query(NarrationSegment).filter(NarrationSegment.project_id == proj.id).all()
+        if existing_narr:
+            segs = existing_narr
+            narration_note = f"reused_existing_narration ({exc})"
+        else:
+            segs = []
+            narration_note = f"no_tts_fallback_source_audio ({exc})"
+
+    # Auto-assemble 11-track timeline & render real YouTube MP4 + package
+    tl = auto_assemble_timeline(db, project_id=proj.id, script=sc, name=f"{payload.title or proj.name} — YouTube Cut")
+    try:
+        exp = render_documentary_export(
+            db,
+            project=proj,
+            timeline=tl,
+            preset_key=payload.preset_key,
+            title=payload.title or proj.name,
+            burn_subtitles=payload.burn_subtitles,
+            commercial_export=True,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail={"code": "RIGHTS_EXPORT_BLOCKED", "message": str(exc)})
+
+    return {
+        "project_id": proj.id,
+        "script_id": sc.id,
+        "timeline_id": tl.id,
+        "scenes_newly_indexed": scenes_indexed,
+        "narration_segments": len(segs),
+        "narration_mode": narration_note,
+        "export": _model_dict(exp),
+    }
+
+
+@router.get("/exports/{export_id}/youtube-kit", dependencies=[Depends(require_session_auth)])
+def get_export_youtube_kit(export_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Return copy-ready YouTube publishing package contents directly from verified generated artifacts."""
+    exp = db.get(Export, export_id)
+    if not exp:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Export not found."})
+    proj = db.get(Project, exp.project_id)
+    artifacts = exp.artifacts_json or {}
+
+    def _read_text(key: str) -> str:
+        p = artifacts.get(key)
+        if p and Path(p).exists():
+            return Path(p).read_text(encoding="utf-8", errors="replace")
+        return ""
+
+    topic = (proj.topic if proj and proj.topic else exp.title)
+    title_suggestions = [
+        f"{exp.title}: What the Primary Records Actually Show",
+        f"Inside {topic} — A Source-Backed Educational Documentary",
+        f"The Complete Guide to {topic} (Verified Archive Edition)",
+    ]
+    keywords = list(dict.fromkeys([
+        w.lower() for w in topic.replace("-", " ").split() if len(w) >= 3
+    ] + ["documentary", "educational", "archive", "history", "explained"]))[:12]
+
+    return {
+        "export_id": exp.id,
+        "title": exp.title,
+        "preset_key": exp.preset_key,
+        "thumbnail_path": artifacts.get("thumbnail_png"),
+        "description": _read_text("description_txt"),
+        "chapters": _read_text("chapters_txt"),
+        "subtitles_srt": _read_text("subtitles_srt"),
+        "source_credits": _read_text("source_credits"),
+        "title_suggestions": title_suggestions,
+        "keyword_suggestions": keywords,
+        "editorial_disclaimer": "Generated editorial recommendations only — NOT measured YouTube search volume, competition scores, or projected RPM/earnings. Automatic YouTube upload is disabled by default.",
+    }
+
+
+# ---------------------------------------------------------------------------
+# CLI-Anything & Craft-Anything Safe External Tool Bridge (Zero API Keys / Zero MCPs)
+# ---------------------------------------------------------------------------
+@router.get("/integrations/cli-bridge", dependencies=[Depends(require_session_auth)])
+def get_cli_bridge_status() -> dict[str, Any]:
+    from engines.integrations.cli_bridge import detect_cli_ecosystem
+    return detect_cli_ecosystem()
+
+
+@router.post("/integrations/cli-bridge/{tool_id}/probe", dependencies=[Depends(require_session_auth)])
+def probe_cli_bridge_tool(tool_id: str) -> dict[str, Any]:
+    from engines.integrations.cli_bridge import run_safe_bridge_probe
+    try:
+        return run_safe_bridge_probe(tool_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail={"code": "TOOL_NOT_ALLOWLISTED", "message": str(exc)})
+
