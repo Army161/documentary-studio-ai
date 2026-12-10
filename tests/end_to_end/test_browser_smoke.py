@@ -79,7 +79,7 @@ def run_browser_smoke() -> dict[str, object]:
             page.fill('input[placeholder*="FDIC"]', "Smoke Test Documentary")
             page.fill('input[placeholder*="History of American banking"]', "Deposit Insurance History")
             page.click('button:has-text("Create Project")')
-            page.wait_for_selector("text=Smoke Test Documentary", timeout=8000)
+            page.wait_for_selector("main >> text=Smoke Test Documentary", timeout=8000)
             visited_views.append("projects")
 
             # Visit Model Manager and verify honest BLOCKED UI badges for GPU/Ollama models (Case T010 UI check)

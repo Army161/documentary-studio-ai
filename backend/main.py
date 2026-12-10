@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncGenerator
@@ -15,7 +16,7 @@ from backend.api.v1.router import router as api_v1_router
 from backend.core.config import REPO_ROOT, get_config
 from backend.database.seed import seed_system_catalogs
 from backend.database.session import create_all_tables, get_session_factory, init_engine
-from backend.security.auth import SecretRedactingFilter
+from backend.security.auth import SecretRedactingFilter, is_remote_mode, validate_remote_security_config
 from backend.workers.handlers import register_all_handlers
 from backend.workers.scheduler import scheduler
 
@@ -27,6 +28,7 @@ for handler in logging.getLogger().handlers:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    validate_remote_security_config()
     cfg = get_config()
     cfg.ensure_storage_layout()
     init_engine(cfg.db_path)
@@ -40,28 +42,44 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     yield
 
 
+def _build_allowed_origins(port: int) -> list[str]:
+    origins = [
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:4173",
+        "http://localhost:4173",
+        f"http://127.0.0.1:{port}",
+        f"http://localhost:{port}",
+        "tauri://localhost",
+        "http://tauri.localhost",
+    ]
+    extra = os.environ.get("DSAI_CORS_ORIGINS", "")
+    for item in extra.split(","):
+        origin = item.strip().rstrip("/")
+        # Never allow wildcard '*' when allow_credentials=True
+        if origin and origin != "*" and origin.startswith(("https://", "http://")):
+            if origin not in origins:
+                origins.append(origin)
+    return origins
+
+
 def create_app() -> FastAPI:
     cfg = get_config()
     app = FastAPI(
         title=cfg.app_name,
         version=cfg.version,
-        description="Local-first AI documentary production workstation backend (localhost only).",
+        description=(
+            "Documentary Studio AI workstation backend (remote authenticated mode)."
+            if is_remote_mode()
+            else "Local-first AI documentary production workstation backend (localhost only)."
+        ),
         lifespan=lifespan,
     )
 
-    # Strictly restrict CORS to localhost desktop/web dev origins
+    # Strictly restrict CORS to localhost desktop/web origins plus explicit DSAI_CORS_ORIGINS
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://127.0.0.1:5173",
-            "http://localhost:5173",
-            "http://127.0.0.1:4173",
-            "http://localhost:4173",
-            f"http://127.0.0.1:{cfg.port}",
-            f"http://localhost:{cfg.port}",
-            "tauri://localhost",
-            "http://tauri.localhost",
-        ],
+        allow_origins=_build_allowed_origins(cfg.port),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Session-Token"],

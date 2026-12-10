@@ -38,8 +38,26 @@ class SecretRedactingFilter(logging.Filter):
         return True
 
 
+def is_remote_mode() -> bool:
+    """Return True only when explicit opt-in cloud deployment mode is enabled."""
+    return os.environ.get("DSAI_REMOTE_MODE", "").strip().lower() in ("1", "true", "yes")
+
+
+def get_remote_api_key() -> str:
+    return os.environ.get("DSAI_API_KEY", "").strip()
+
+
+def validate_remote_security_config() -> None:
+    """Fail closed if remote mode is enabled without a strong DSAI_API_KEY."""
+    if is_remote_mode() and len(get_remote_api_key()) < 16:
+        raise RuntimeError(
+            "SECURITY ERROR: DSAI_REMOTE_MODE=true requires DSAI_API_KEY to be set (>= 16 characters). "
+            "Refusing to start an unauthenticated remote backend."
+        )
+
+
 class SessionAuthManager:
-    """Manages per-process session token for localhost desktop/web clients."""
+    """Manages per-process session token (local mode) or explicit DSAI_API_KEY (remote mode)."""
 
     def __init__(self) -> None:
         self._token: str = os.environ.get("DSAI_SESSION_TOKEN") or secrets.token_urlsafe(32)
@@ -55,6 +73,9 @@ class SessionAuthManager:
     def verify(self, candidate: Optional[str]) -> bool:
         if not candidate:
             return False
+        if is_remote_mode():
+            expected = get_remote_api_key()
+            return bool(expected) and secrets.compare_digest(candidate, expected)
         return secrets.compare_digest(candidate, self._token)
 
 
@@ -62,6 +83,8 @@ auth_manager = SessionAuthManager()
 
 
 def assert_localhost(request: Request) -> None:
+    if is_remote_mode():
+        return
     client_host = request.client.host if request.client else "127.0.0.1"
     if client_host not in _LOCALHOST_CLIENTS:
         raise HTTPException(
@@ -78,7 +101,7 @@ def require_session_auth(
     authorization: Optional[str] = Header(default=None),
     x_session_token: Optional[str] = Header(default=None),
 ) -> str:
-    """Enforce localhost origin and valid per-session Bearer or X-Session-Token."""
+    """Enforce localhost origin (unless explicit remote mode) and valid Bearer / X-Session-Token."""
     assert_localhost(request)
     token = x_session_token
     if not token and authorization and authorization.lower().startswith("bearer "):
@@ -90,7 +113,11 @@ def require_session_auth(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={
                 "code": "UNAUTHORIZED",
-                "message": "Valid per-session authentication token is required.",
+                "message": (
+                    "Valid DSAI_API_KEY Bearer token is required for remote backend access."
+                    if is_remote_mode()
+                    else "Valid per-session authentication token is required."
+                ),
             },
         )
     return token

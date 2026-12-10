@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: documentary-studio-ai-backend
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/v1/system/health
+    disk:
+      name: dsai-media-storage
+      mountPath: /data
+      sizeGB: 20
+    envVars:
+      - key: DSAI_REMOTE_MODE
+        value: "true"
+      - key: DSAI_API_KEY
+        generateValue: true
+      - key: DSAI_CORS_ORIGINS
+        value: "https://documentary-studio-ai.vercel.app"
+      - key: DSAI_STORAGE_ROOT
+        value: "/data/storage"
+      - key: DSAI_DB_PATH
+        value: "/data/documentary_studio.db"

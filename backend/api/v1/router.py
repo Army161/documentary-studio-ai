@@ -41,7 +41,7 @@ from backend.database.models import (
     WorkflowNode,
 )
 from backend.database.session import get_db
-from backend.security.auth import assert_localhost, auth_manager, require_session_auth
+from backend.security.auth import assert_localhost, auth_manager, is_remote_mode, require_session_auth
 from backend.security.paths import sanitize_filename, validate_safe_path
 from backend.services.ai_providers import detect_providers
 from backend.workers.scheduler import scheduler
@@ -107,12 +107,22 @@ def _model_dict(obj: Any) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 @router.get("/system/session")
 def get_localhost_session(request: Request) -> dict[str, Any]:
-    """Localhost-only handshake providing the per-process session token to the local desktop/web UI."""
-    assert_localhost(request)
+    """Localhost handshake returning per-process token locally, or signaling API-key auth in remote mode."""
     cfg = get_config()
+    if is_remote_mode():
+        return {
+            "app_name": cfg.app_name,
+            "version": cfg.version,
+            "remote_mode": True,
+            "auth_required": True,
+            "session_token": None,
+        }
+    assert_localhost(request)
     return {
         "app_name": cfg.app_name,
         "version": cfg.version,
+        "remote_mode": False,
+        "auth_required": False,
         "session_token": auth_manager.token,
         "host": cfg.host,
         "port": cfg.port,

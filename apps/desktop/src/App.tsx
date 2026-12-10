@@ -24,7 +24,13 @@ import {
   Workflow,
   X,
 } from 'lucide-react';
-import { apiRequest, ensureSessionToken } from './lib/api';
+import {
+  apiRequest,
+  clearRemoteCredentials,
+  getApiBaseUrl,
+  probeBackendSession,
+  setRemoteCredentials,
+} from './lib/api';
 import { NavId, useAppStore } from './stores/appStore';
 import {
   AudioStudioPage,
@@ -81,13 +87,48 @@ const NAV_ITEMS: { id: NavId; num: string; label: string; icon: React.ComponentT
 export const App: React.FC = () => {
   const { activeNav, setActiveNav, activeProjectId, setActiveProjectId, toasts, dismissToast } = useAppStore();
   const [sessionReady, setSessionReady] = React.useState(false);
+  const [remoteMode, setRemoteMode] = React.useState(false);
+  const [needsRemoteAuth, setNeedsRemoteAuth] = React.useState(false);
+  const [backendLabel, setBackendLabel] = React.useState(getApiBaseUrl() || '127.0.0.1:8742');
   const [sessionError, setSessionError] = React.useState<string | null>(null);
+  const [remoteUrlInput, setRemoteUrlInput] = React.useState(getApiBaseUrl());
+  const [remoteKeyInput, setRemoteKeyInput] = React.useState('');
+  const [connecting, setConnecting] = React.useState(false);
+
+  const initSession = React.useCallback(() => {
+    setConnecting(true);
+    setSessionError(null);
+    probeBackendSession()
+      .then((info) => {
+        setRemoteMode(info.remoteMode);
+        setBackendLabel(info.backendUrl);
+        setNeedsRemoteAuth(info.needsApiKey);
+        setSessionReady(info.ready);
+      })
+      .catch((err) => {
+        setSessionReady(false);
+        setNeedsRemoteAuth(true);
+        setSessionError(err.message);
+      })
+      .finally(() => setConnecting(false));
+  }, []);
 
   useEffect(() => {
-    ensureSessionToken()
-      .then(() => setSessionReady(true))
-      .catch((err) => setSessionError(err.message));
-  }, []);
+    initSession();
+  }, [initSession]);
+
+  const handleRemoteConnect = (e: React.FormEvent) => {
+    e.preventDefault();
+    setRemoteCredentials(remoteUrlInput, remoteKeyInput);
+    initSession();
+  };
+
+  const handleDisconnectRemote = () => {
+    clearRemoteCredentials();
+    setRemoteKeyInput('');
+    setSessionReady(false);
+    setNeedsRemoteAuth(true);
+  };
 
   const { data: projects = [] } = useQuery({
     queryKey: ['projects'],
@@ -138,7 +179,9 @@ export const App: React.FC = () => {
             </div>
             <div>
               <div className="text-xs font-bold tracking-tight text-[#E5E7EB]">Documentary Studio AI</div>
-              <div className="text-[10px] font-mono text-[#38BDF8]">v1.0.0 • LOCAL-FIRST</div>
+              <div className="text-[10px] font-mono text-[#38BDF8]">
+                v1.0.0 • {remoteMode ? 'CLOUD MODE' : 'LOCAL-FIRST'}
+              </div>
             </div>
           </div>
         </div>
@@ -166,8 +209,8 @@ export const App: React.FC = () => {
           })}
         </nav>
 
-        <div className="border-t border-[#263244] p-3 text-[10px] font-mono text-[#64748B]">
-          API: 127.0.0.1:8742 • {sessionReady ? 'AUTH OK' : 'CONNECTING'}
+        <div className="border-t border-[#263244] p-3 text-[10px] font-mono text-[#64748B] truncate" title={backendLabel}>
+          API: {backendLabel.replace(/^https?:\/\//, '')} • {sessionReady ? 'AUTH OK' : 'LOCKED'}
         </div>
       </aside>
 
@@ -189,20 +232,75 @@ export const App: React.FC = () => {
               ))}
             </select>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-[#94A3B8]">
-            <span className="inline-block h-2 w-2 rounded-full bg-[#22C55E]" />
-            <span>Localhost Session Authenticated</span>
+          <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+            <div className="flex items-center gap-2">
+              <span className={`inline-block h-2 w-2 rounded-full ${sessionReady ? 'bg-[#22C55E]' : 'bg-[#F59E0B]'}`} />
+              <span>
+                {sessionReady
+                  ? remoteMode
+                    ? 'Remote Backend Authenticated'
+                    : 'Localhost Session Authenticated'
+                  : 'Authentication Required'}
+              </span>
+            </div>
+            {remoteMode && sessionReady && (
+              <button
+                onClick={handleDisconnectRemote}
+                className="rounded border border-[#263244] bg-[#172233] px-2 py-0.5 text-[10px] text-[#E5E7EB] hover:border-[#38BDF8]"
+              >
+                Lock
+              </button>
+            )}
           </div>
         </header>
 
         {/* Scrollable Page Content */}
         <main className="flex-1 overflow-y-auto p-6">
-          {sessionError ? (
-            <div className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-4 text-xs text-[#FCA5A5]">
-              Backend handshake failed: {sessionError}. Ensure FastAPI is running on http://127.0.0.1:8742.
+          {needsRemoteAuth ? (
+            <div className="max-w-lg mx-auto mt-10 rounded-xl border border-[#263244] bg-[#111827] p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-[#E5E7EB]">Connect to Documentary Studio AI Backend</h2>
+                <p className="mt-1 text-xs text-[#94A3B8]">
+                  Vercel hosts the React workstation UI. Enter your deployed Docker backend HTTPS URL (Railway / Render / Fly.io) and your configured <code className="text-[#38BDF8]">DSAI_API_KEY</code> to connect with full FFmpeg, Faster Whisper, and SQLite persistence.
+                </p>
+              </div>
+              {sessionError && (
+                <div className="rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+                  {sessionError}
+                </div>
+              )}
+              <form onSubmit={handleRemoteConnect} className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#94A3B8] mb-1">Backend API Base URL</label>
+                  <input
+                    type="url"
+                    value={remoteUrlInput}
+                    onChange={(e) => setRemoteUrlInput(e.target.value)}
+                    placeholder="https://your-backend.up.railway.app"
+                    className="w-full rounded-lg border border-[#263244] bg-[#0B1018] px-3 py-2 text-xs text-[#E5E7EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#94A3B8] mb-1">Remote API Key (DSAI_API_KEY)</label>
+                  <input
+                    type="password"
+                    value={remoteKeyInput}
+                    onChange={(e) => setRemoteKeyInput(e.target.value)}
+                    placeholder="Enter your DSAI_API_KEY (>= 16 chars)"
+                    className="w-full rounded-lg border border-[#263244] bg-[#0B1018] px-3 py-2 text-xs text-[#E5E7EB]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={connecting}
+                  className="w-full rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-[#0B1018] hover:bg-[#7DD3FC] disabled:opacity-50"
+                >
+                  {connecting ? 'Verifying Connection...' : 'Connect & Unlock Workstation'}
+                </button>
+              </form>
             </div>
           ) : !sessionReady ? (
-            <div className="text-xs text-[#94A3B8]">Authenticating localhost session...</div>
+            <div className="text-xs text-[#94A3B8]">Authenticating workstation session...</div>
           ) : (
             renderPage()
           )}

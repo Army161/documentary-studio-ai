@@ -25,6 +25,7 @@ storage/
 *.db-shm
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 *.token

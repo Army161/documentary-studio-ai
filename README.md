@@ -33,6 +33,9 @@ Run from PowerShell on Windows 11 (without modifying global execution policies):
 - `powershell -ExecutionPolicy Bypass -File .\update.ps1`
 - `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`
 
+## Cloud Deployment (Optional: Vercel Frontend + Persistent-Disk Backend)
+To host the workstation UI on **Vercel** connected to the real Python/FFmpeg/Faster-Whisper backend on **Render** or **Railway**, see [docs/CLOUD_DEPLOYMENT.md](docs/CLOUD_DEPLOYMENT.md) (`vercel.json`, `Dockerfile`, `render.yaml`, `railway.toml`).
+
 ## Verification & Independent Audit Handoff
 - Run full test suite: `pytest tests/ -v --tb=short`
 - See `docs/FEATURE_MATRIX.json` and `HANDOFF/00_START_HERE.md` for verified evidence and honest `BLOCKED` capability disclosures.
