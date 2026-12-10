@@ -52,6 +52,13 @@ def select_video_encoder(preferred_codec: str = "libx264") -> tuple[str, str]:
     return "libx264", "cpu_software_fallback"
 
 
+def build_encoder_args(encoder_name: str, crf: int, *, fast: bool = False) -> list[str]:
+    """Return encoder-appropriate quality & preset flags for NVENC vs CPU libx264/libx265."""
+    if encoder_name.endswith("_nvenc"):
+        return ["-c:v", encoder_name, "-preset", "p2" if fast else "p4", "-cq", str(crf), "-b:v", "0"]
+    return ["-c:v", encoder_name, "-preset", "veryfast" if fast else "fast", "-crf", str(crf)]
+
+
 def render_documentary_export(
     db: Session,
     *,
@@ -179,9 +186,7 @@ def render_documentary_export(
                     "-t", f"{clip_dur:.3f}",
                     "-vf", ",".join(vf_parts),
                     "-an",
-                    "-c:v", encoder_name,
-                    "-preset", "veryfast",
-                    "-crf", str(crf),
+                    *build_encoder_args(encoder_name, crf, fast=True),
                     "-pix_fmt", "yuv420p",
                     str(seg_out),
                 ],
@@ -198,7 +203,7 @@ def render_documentary_export(
             shutil.copy2(seg_files[0], video_base)
         else:
             concat_txt = temp_dir / "vconcat.txt"
-            concat_txt.write_text("\n".join(f"file '{sf.resolve()}'" for sf in seg_files), encoding="utf-8")
+            concat_txt.write_text("\n".join(f"file '{sf.resolve().as_posix()}'" for sf in seg_files), encoding="utf-8")
             r_cat = run_safe_command(
                 "ffmpeg",
                 ["-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c", "copy", str(video_base)],
@@ -232,7 +237,7 @@ def render_documentary_export(
                 shutil.copy2(audio_seg_files[0], audio_track)
             else:
                 aconcat = temp_dir / "aconcat.txt"
-                aconcat.write_text("\n".join(f"file '{af.resolve()}'" for af in audio_seg_files), encoding="utf-8")
+                aconcat.write_text("\n".join(f"file '{af.resolve().as_posix()}'" for af in audio_seg_files), encoding="utf-8")
                 run_safe_command("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", str(aconcat), "-c", "copy", str(audio_track)], timeout=60)
             # Pad or trim audio to match video duration cleanly
             padded_audio = temp_dir / "audio_final.wav"
@@ -344,9 +349,7 @@ def render_documentary_export(
 
         acodec = preset.audio_codec if preset else "aac"
         cmd_args += [
-            "-c:v", encoder_name,
-            "-preset", "fast",
-            "-crf", str(crf),
+            *build_encoder_args(encoder_name, crf, fast=False),
             "-pix_fmt", "yuv420p",
             "-c:a", acodec,
             "-b:a", audio_bitrate,
