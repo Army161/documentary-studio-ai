@@ -17,6 +17,21 @@ if ([string]::IsNullOrWhiteSpace($StorageRoot)) {
 }
 Write-Host "=== Documentary Studio AI v1.0.0 Setup ===" -ForegroundColor Cyan
 
+# Refresh PATH from Windows Machine + User environment & common user tool dirs (handles fresh pwsh sessions)
+try {
+  $machinePath = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+  $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+  $extraDirs = @(
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312"),
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\Scripts"),
+    (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links"),
+    (Join-Path $env:USERPROFILE ".cargo\bin"),
+    (Join-Path $env:LOCALAPPDATA "Programs\Ollama")
+  ) | Where-Object { $_ -and (Test-Path $_) }
+  $combined = (@($env:Path, $machinePath, $userPath) + $extraDirs) -join ";"
+  $env:Path = ($combined -split ";" | Where-Object { $_ } | Select-Object -Unique) -join ";"
+} catch { }
+
 function Test-Tool($Name, $Required) {
   $cmd = Get-Command $Name -ErrorAction SilentlyContinue
   if ($cmd) {
@@ -31,7 +46,12 @@ function Test-Tool($Name, $Required) {
   return $false
 }
 
-$okPy = Test-Tool "python" $true
+$venvPath = Join-Path $ScriptRoot ".venv"
+$venvPython = Join-Path $venvPath "Scripts\python.exe"
+$okPy = (Test-Path $venvPython) -or (Test-Tool "python" $true)
+if (Test-Path $venvPython) {
+  Write-Host "[OK] Found existing venv python at $venvPython" -ForegroundColor Green
+}
 $okNode = Test-Tool "node" $true
 $okNpm = Test-Tool "npm" $true
 $okFfmpeg = Test-Tool "ffmpeg" $true
@@ -46,7 +66,6 @@ if (-not ($okPy -and $okNode -and $okNpm -and $okFfmpeg -and $okFfprobe)) {
 }
 
 # Create isolated repository virtual environment (does not pollute global Python)
-$venvPath = Join-Path $ScriptRoot ".venv"
 if (-not (Test-Path $venvPath)) {
   Write-Host "Creating isolated Python virtual environment at $venvPath..." -ForegroundColor Cyan
   python -m venv $venvPath
