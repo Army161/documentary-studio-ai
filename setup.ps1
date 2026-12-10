@@ -54,9 +54,10 @@ if (-not (Test-Path $venvPath)) {
 
 $venvPython = Join-Path $venvPath "Scripts\python.exe"
 
-Write-Host "Installing verified Python backend dependencies..." -ForegroundColor Cyan
+Write-Host "Installing verified Python backend dependencies and CLI-Anything harness..." -ForegroundColor Cyan
 & $venvPython -m pip install --upgrade pip
 & $venvPython -m pip install -r (Join-Path $ScriptRoot "backend\requirements.txt")
+& $venvPython -m pip install -e (Join-Path $ScriptRoot "agent-harness")
 
 # Configure local storage directories
 New-Item -ItemType Directory -Force -Path $StorageRoot | Out-Null

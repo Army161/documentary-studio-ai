@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cli-anything-documentary-studio"
+version = "1.0.0"
+description = "CLI-Anything agent-native CLI and interactive REPL harness for Documentary Studio AI"
+readme = "cli_anything/documentary_studio/README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "click>=8.1.0",
+]
+
+[project.scripts]
+cli-anything-documentary-studio = "cli_anything.documentary_studio.documentary_studio_cli:main"
+
+[tool.setuptools.packages.find]
+include = ["cli_anything*"]
+
+[tool.setuptools.package-data]
+"cli_anything.documentary_studio" = ["skills/*.md", "README.md"]

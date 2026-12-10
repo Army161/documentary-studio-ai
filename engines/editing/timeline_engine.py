@@ -281,6 +281,7 @@ def auto_assemble_timeline(
         cursor += slot_dur
 
     tl.chapter_markers_json = markers
+    db.flush()
     recompute_timeline_duration(db, tl)
     db.commit()
     db.refresh(tl)

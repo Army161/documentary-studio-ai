@@ -33,6 +33,14 @@ Run from PowerShell on Windows 11 (without modifying global execution policies):
 - `powershell -ExecutionPolicy Bypass -File .\update.ps1`
 - `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`
 
+## Agent-Native CLI (`CLI-Anything` Harness)
+Documentary Studio AI ships with a full PEP 420 **CLI-Anything** agent harness (`agent-harness/`) and canonical agent skill ([skills/cli-anything-documentary-studio/SKILL.md](skills/cli-anything-documentary-studio/SKILL.md)):
+```bash
+pip install -e agent-harness/
+cli-anything-documentary-studio --json system health
+cli-anything-documentary-studio   # Interactive branded REPL
+```
+
 ## Cloud Deployment (Optional: Vercel Frontend + Persistent-Disk Backend)
 To host the workstation UI on **Vercel** connected to the real Python/FFmpeg/Faster-Whisper backend on **Render** or **Railway**, see [docs/CLOUD_DEPLOYMENT.md](docs/CLOUD_DEPLOYMENT.md) (`vercel.json`, `Dockerfile`, `render.yaml`, `railway.toml`).
 

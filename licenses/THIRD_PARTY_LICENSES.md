@@ -21,6 +21,8 @@ All dependencies are audited separately for **(A) internal commercial documentar
 | Matplotlib | PSF-based (BSD-compatible) | Permitted | Permitted with notice |
 | psutil | BSD-3-Clause | Permitted | Permitted with notice |
 | pytest / pytest-asyncio | MIT / Apache-2.0 | Dev/Test only | Not bundled in production runtime |
+| Click (CLI-Anything harness) | BSD-3-Clause | Permitted | Permitted with notice |
+| CLI-Anything methodology (`Army161/CLI-Anything`) | Apache-2.0 | Permitted | Agent-native PEP 420 harness architecture & SKILL.md pattern |
 
 ## System Media & OCR Binaries (External Invoked Subprocesses — Not Statically Linked)
 | Binary | License | Internal Commercial Use | Product Redistribution Notes |
