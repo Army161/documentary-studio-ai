@@ -30,14 +30,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Lowercase repository owner for GHCR tag
+        id: repo
+        run: echo "owner_lc=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
       - name: Build and push Documentary Studio AI backend container
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/documentary-studio-ai:latest
-            ghcr.io/${{ github.repository_owner }}/documentary-studio-ai:${{ github.sha }}
+            ghcr.io/${{ steps.repo.outputs.owner_lc }}/documentary-studio-ai:latest
+            ghcr.io/${{ steps.repo.outputs.owner_lc }}/documentary-studio-ai:${{ github.sha }}
 
   deploy-vercel-if-configured:
     runs-on: ubuntu-latest
